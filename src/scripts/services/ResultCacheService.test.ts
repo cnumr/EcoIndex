@@ -3,7 +3,15 @@ import ResultCacheService, { RESULTS_LOCAL_STORAGE_KEY } from './ResultCacheServ
 import type { AnalysisResult } from '../types/api';
 
 function sampleResult(id: string, url = 'https://example.com'): AnalysisResult {
-	return { id, url, score: 80, grade: 'A' };
+	return {
+		id,
+		url,
+		size: 109,
+		nodes: 204,
+		requests: 5,
+		score: 80,
+		grade: 'A',
+	};
 }
 
 describe('ResultCacheService', () => {

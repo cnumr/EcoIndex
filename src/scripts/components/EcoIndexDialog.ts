@@ -47,7 +47,7 @@ class EcoIndexDialog {
 		EcoIndexDialog.#openLoadingRequest(t('AnalysisRetrieval'));
 	}
 
-	static updateQueueStatus(task: QueueTaskPayload = {}): void {
+	static updateQueueStatus(task: Partial<QueueTaskPayload> = {}): void {
 		const el = document.querySelector('#dialog-queue-status');
 		if (!el) {
 			return;

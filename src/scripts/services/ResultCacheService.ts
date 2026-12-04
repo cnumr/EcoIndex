@@ -31,7 +31,7 @@ class ResultCacheService {
 	}
 
 	add(analysisResultData: AnalysisResult | null | undefined): void {
-		if (!analysisResultData) {
+		if (!analysisResultData?.id) {
 			console.warn('Result data is empty');
 			return;
 		}

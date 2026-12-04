@@ -3,7 +3,11 @@ import { isValidHttpUrl } from '../helpers/urlUtils';
 import EcoIndexDialog from '../components/EcoIndexDialog';
 import ResultCacheService from './ResultCacheService';
 import { redirectToResults } from '../helpers/routing';
-import type { AnalysisResult } from '../types/api';
+import type {
+	AnalysisResult,
+	BestPracticesAnalysisResponse,
+	RequestsDetailResponse,
+} from '../types/api';
 
 type HttpLikeError = Error & {
 	response?: Response;
@@ -42,7 +46,7 @@ class AnalysisService {
 
 							if (taskResult.status === 'SUCCESS' && ecoindex?.status === 'FAILURE') {
 								const e = ecoindex.error;
-								EcoIndexDialog.openErrorMessage(e?.status_code, e);
+								EcoIndexDialog.openErrorMessage(e?.status_code ?? undefined, e);
 							}
 
 							if (taskResult.status === 'FAILURE') {
@@ -67,7 +71,7 @@ class AnalysisService {
 		return ApiService.fetchAnalysisScreenshotUrlById(id);
 	}
 
-	async fetchAnalysisRequestsById(id: string): Promise<Record<string, unknown> | null> {
+	async fetchAnalysisRequestsById(id: string): Promise<RequestsDetailResponse | null> {
 		try {
 			return await ApiService.fetchAnalysisRequestsById(id);
 		} catch {
@@ -75,7 +79,9 @@ class AnalysisService {
 		}
 	}
 
-	async fetchAnalysisBestPracticesById(id: string): Promise<Record<string, unknown> | null> {
+	async fetchAnalysisBestPracticesById(
+		id: string,
+	): Promise<BestPracticesAnalysisResponse | null> {
 		try {
 			return await ApiService.fetchAnalysisBestPracticesById(id);
 		} catch {
@@ -98,7 +104,7 @@ class AnalysisService {
 				(result) => {
 					apiResult = result;
 					ResultCacheService.add(result);
-					redirectToResults(result.id, resultPagePrefix);
+					redirectToResults(result.id ?? id, resultPagePrefix);
 					EcoIndexDialog.close();
 				},
 				(e) => {
@@ -134,10 +140,11 @@ class AnalysisService {
 			const detail = json.detail;
 			const latestResult = detail?.latest_result;
 
-			if (response.status === 429 && latestResult?.id && resultUrlPrefix) {
+			const latestResultId = latestResult?.id;
+			if (response.status === 429 && latestResultId && resultUrlPrefix) {
 				EcoIndexDialog.openQuotaExceeded(detail ?? {}, () => {
 					ResultCacheService.add(latestResult);
-					redirectToResults(latestResult.id, resultUrlPrefix);
+					redirectToResults(latestResultId, resultUrlPrefix);
 				});
 				return;
 			}

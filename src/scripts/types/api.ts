@@ -1,42 +1,26 @@
-/** Loose API shapes used by the client (EcoIndex API / BFF). */
+import type { z } from 'zod';
+import {
+	apiEcoindexSchema,
+	bestPracticesAnalysisResponseSchema,
+	queueTaskApiSchema,
+	requestsDetailResponseSchema,
+	resultSchema,
+} from '../schemas/api';
 
-export type AnalysisResult = {
-	id: string;
-	url: string;
-	grade?: string;
-	score?: number;
-	size?: number;
-	nodes?: number;
-	requests?: number;
-	ges?: number;
-	water?: number;
-	date?: string;
-	host?: string;
-	width?: number;
-	height?: number;
-	page_type?: string | null;
-	version?: number;
-	initial_ranking?: number | string;
-	initial_total_results?: number | string;
-	[key: string]: unknown;
-};
+/**
+ * Validated API shapes (inferred from the Zod schemas in scripts/schemas/api.ts).
+ * AnalysisResult is the client-side cache shape: the API Result payload plus its
+ * identifier — not an API schema itself, only used on this side of the boundary.
+ */
 
-export type AnalysisTaskResult = {
-	status: string;
-	ecoindex_result?: {
-		status: string;
-		detail?: AnalysisResult;
-		error?: {
-			status_code?: number;
-			[key: string]: unknown;
-		};
-	};
-	task_error?: unknown;
-	[key: string]: unknown;
-};
+export type AnalysisResult = z.infer<typeof resultSchema> & { id?: string | null };
 
-export type QueueTaskPayload = {
-	id?: string;
-	status?: string;
-	[key: string]: unknown;
-};
+export type ApiEcoindex = z.infer<typeof apiEcoindexSchema>;
+
+export type AnalysisTaskResult = z.infer<typeof queueTaskApiSchema>;
+
+export type QueueTaskPayload = z.infer<typeof queueTaskApiSchema>;
+
+export type RequestsDetailResponse = z.infer<typeof requestsDetailResponseSchema>;
+
+export type BestPracticesAnalysisResponse = z.infer<typeof bestPracticesAnalysisResponseSchema>;
