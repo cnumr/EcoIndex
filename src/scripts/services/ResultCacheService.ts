@@ -1,4 +1,4 @@
-import type { AnalysisResult } from '../types/api';
+import type { AnalysisResult } from '../schemas/result';
 
 export const RESULTS_LOCAL_STORAGE_KEY = 'analysisResults';
 

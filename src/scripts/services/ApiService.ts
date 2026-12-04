@@ -1,20 +1,17 @@
 import ky, { type Options as KyOptions, type AfterResponseHook } from 'ky';
 import type { z } from 'zod';
 import { api } from '../../config/api';
+import { apiEcoindexSchema, type ApiEcoindex } from '../schemas/apiEcoindex';
 import {
-	apiEcoindexSchema,
 	bestPracticesAnalysisResponseSchema,
-	queueTaskApiSchema,
+	type BestPracticesAnalysisResponse,
+} from '../schemas/bestPracticesAnalysisResponse';
+import { queueTaskApiSchema, type QueueTaskApi } from '../schemas/queueTaskApi';
+import {
 	requestsDetailResponseSchema,
-	taskIdSchema,
-} from '../schemas/api';
-import type {
-	AnalysisTaskResult,
-	ApiEcoindex,
-	BestPracticesAnalysisResponse,
-	QueueTaskPayload,
-	RequestsDetailResponse,
-} from '../types/api';
+	type RequestsDetailResponse,
+} from '../schemas/requestsDetailResponse';
+import { taskIdSchema } from '../schemas/taskId';
 
 type FetchApiOptions = KyOptions & {
 	abort?: boolean;
@@ -42,8 +39,8 @@ class ApiService {
 
 	async fetchAnalysisTaskById(
 		id: string,
-		onProgress?: (task: QueueTaskPayload) => void,
-	): Promise<AnalysisTaskResult> {
+		onProgress?: (task: QueueTaskApi) => void,
+	): Promise<QueueTaskApi> {
 		const afterResponse: AfterResponseHook = async ({ response }) => {
 			if (response.status === 425 && typeof onProgress === 'function') {
 				try {

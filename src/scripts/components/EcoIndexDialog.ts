@@ -2,7 +2,7 @@ import ApiService from '../services/ApiService';
 import A11yDialog from 'a11y-dialog';
 import { replaceKeyIn } from '../helpers/stringUtils';
 import { t } from '../helpers/i18n';
-import type { QueueTaskPayload } from '../types/api';
+import type { QueueTaskApi } from '../schemas/queueTaskApi';
 
 type DialogAction = {
 	cb: () => void;
@@ -47,7 +47,7 @@ class EcoIndexDialog {
 		EcoIndexDialog.#openLoadingRequest(t('AnalysisRetrieval'));
 	}
 
-	static updateQueueStatus(task: Partial<QueueTaskPayload> = {}): void {
+	static updateQueueStatus(task: Partial<QueueTaskApi> = {}): void {
 		const el = document.querySelector('#dialog-queue-status');
 		if (!el) {
 			return;

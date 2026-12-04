@@ -2,10 +2,10 @@ import { camelize } from '../helpers/stringUtils';
 import AnalysisService from '../services/AnalysisService';
 import BadgeIntegration from './BadgeIntegration';
 import ResultRangeSlider from './ResultRangeSlider';
-import RequestDetails, { type RequestsDetailData } from './RequestDetails';
-import BestPractices, { type BestPracticesData } from './BestPractices';
+import RequestDetails from './RequestDetails';
+import BestPractices from './BestPractices';
 import type { ResultRelativeTextData } from '../types/globals';
-import type { AnalysisResult } from '../types/api';
+import type { AnalysisResult } from '../schemas/result';
 
 type PageResultData = AnalysisResult &
 	Record<string, unknown> & {
@@ -131,8 +131,7 @@ class SiteAnalysisResult {
 		if (!analysisId) return;
 
 		const requestDetails = await AnalysisService.fetchAnalysisRequestsById(analysisId);
-		const data = requestDetails as RequestsDetailData | null;
-		if (!data?.items?.length) return;
+		if (!requestDetails?.items?.length) return;
 
 		const content = this._insertResultPanel(
 			'request-details',
@@ -140,15 +139,14 @@ class SiteAnalysisResult {
 		);
 		if (!content) return;
 
-		new RequestDetails(content, data, { host, locale: this.locale });
+		new RequestDetails(content, requestDetails, { host, locale: this.locale });
 	}
 
 	async _loadBestPractices(analysisId: string | null): Promise<void> {
 		if (!analysisId) return;
 
 		const bestPractices = await AnalysisService.fetchAnalysisBestPracticesById(analysisId);
-		const data = bestPractices as BestPracticesData | null;
-		if (!data?.results?.length) return;
+		if (!bestPractices?.results?.length) return;
 
 		const content = this._insertResultPanel(
 			'best-practices',
@@ -157,7 +155,7 @@ class SiteAnalysisResult {
 		);
 		if (!content) return;
 
-		new BestPractices(content, data, { locale: this.locale });
+		new BestPractices(content, bestPractices, { locale: this.locale });
 	}
 
 	_insertResultPanel(

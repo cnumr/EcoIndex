@@ -1,31 +1,11 @@
 import Collapse from './Collapse';
 import { t } from '../helpers/i18n';
+import type { BestPracticesAnalysisResponse } from '../schemas/bestPracticesAnalysisResponse';
 
 const STATUS_ORDER = ['fail', 'warn', 'ok'];
 const CATEGORY_ORDER = ['network', 'user-device', 'datacenter', 'other'];
 
-type BestPracticeResult = {
-	status?: string;
-	title?: string;
-	rule_id?: string;
-	url?: string;
-	category?: string;
-	message?: string;
-	value?: number;
-	threshold_warn?: number | null;
-	threshold_fail?: number | null;
-	description?: string;
-	details?: string[];
-	rweb_id?: string;
-	id?: string;
-};
-
-export type BestPracticesData = {
-	results?: BestPracticeResult[];
-	ok_count?: number;
-	warn_count?: number;
-	fail_count?: number;
-};
+type BestPracticeResult = NonNullable<BestPracticesAnalysisResponse['results']>[number];
 
 type CategoryGroup = {
 	key: string;
@@ -44,14 +24,18 @@ function or<T>(value: T | null | undefined, fallback: T): T {
  */
 class BestPractices {
 	el: HTMLElement;
-	data: BestPracticesData;
+	data: BestPracticesAnalysisResponse;
 	locale: string;
 	statusFilter: string;
 	categoryExpanded: Record<string, boolean>;
 	numberFormatter: Intl.NumberFormat;
 	rulesContainer!: HTMLElement;
 
-	constructor(el: HTMLElement, data: BestPracticesData, options: { locale?: string } = {}) {
+	constructor(
+		el: HTMLElement,
+		data: BestPracticesAnalysisResponse,
+		options: { locale?: string } = {},
+	) {
 		this.el = el;
 		this.data = data;
 		this.locale = or(options.locale, or(document.documentElement.lang, 'fr'));

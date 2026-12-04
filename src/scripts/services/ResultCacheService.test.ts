@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ResultCacheService, { RESULTS_LOCAL_STORAGE_KEY } from './ResultCacheService';
-import type { AnalysisResult } from '../types/api';
+import type { AnalysisResult } from '../schemas/result';
 
 function sampleResult(id: string, url = 'https://example.com'): AnalysisResult {
 	return {
