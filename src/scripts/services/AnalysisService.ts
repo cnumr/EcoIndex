@@ -3,11 +3,9 @@ import { isValidHttpUrl } from '../helpers/urlUtils';
 import EcoIndexDialog from '../components/EcoIndexDialog';
 import ResultCacheService from './ResultCacheService';
 import { redirectToResults } from '../helpers/routing';
-import type {
-	AnalysisResult,
-	BestPracticesAnalysisResponse,
-	RequestsDetailResponse,
-} from '../types/api';
+import type { BestPracticesAnalysisResponse } from '../schemas/bestPracticesAnalysisResponse';
+import type { RequestsDetailResponse } from '../schemas/requestsDetailResponse';
+import type { AnalysisResult } from '../schemas/result';
 
 type HttpLikeError = Error & {
 	response?: Response;
