@@ -53,17 +53,31 @@ describe('ApiService', () => {
 	});
 
 	it('fetches analysis by id', async () => {
-		jsonMock.mockResolvedValue({ id: 'abc', url: 'https://example.com' });
+		const analysis = {
+			id: 'e9a4d5ea-b9c5-4440-a74a-cac229f7d672',
+			url: 'https://example.com',
+			size: 109,
+			nodes: 204,
+			requests: 5,
+			host: 'example.com',
+			initial_ranking: 1,
+			initial_total_results: 1,
+		};
+		jsonMock.mockResolvedValue(analysis);
 		const { default: ApiService } = await import('./ApiService');
 
-		await expect(ApiService.fetchAnalysisById('abc')).resolves.toEqual({
-			id: 'abc',
-			url: 'https://example.com',
-		});
+		await expect(ApiService.fetchAnalysisById('abc')).resolves.toEqual(analysis);
 		expect(kyMock).toHaveBeenCalledWith(
 			'ecoindexes/abc',
 			expect.objectContaining({ method: 'get', prefix: api.baseUrl }),
 		);
+	});
+
+	it('rejects an analysis payload that does not match the schema', async () => {
+		jsonMock.mockResolvedValue({ id: 'not-a-uuid', url: 'https://example.com' });
+		const { default: ApiService } = await import('./ApiService');
+
+		await expect(ApiService.fetchAnalysisById('abc')).rejects.toThrow();
 	});
 
 	it('returns null when requests endpoint fails', async () => {

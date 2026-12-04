@@ -1,6 +1,20 @@
 import ky, { type Options as KyOptions, type AfterResponseHook } from 'ky';
+import type { z } from 'zod';
 import { api } from '../../config/api';
-import type { AnalysisResult, AnalysisTaskResult, QueueTaskPayload } from '../types/api';
+import {
+	apiEcoindexSchema,
+	bestPracticesAnalysisResponseSchema,
+	queueTaskApiSchema,
+	requestsDetailResponseSchema,
+	taskIdSchema,
+} from '../schemas/api';
+import type {
+	AnalysisTaskResult,
+	ApiEcoindex,
+	BestPracticesAnalysisResponse,
+	QueueTaskPayload,
+	RequestsDetailResponse,
+} from '../types/api';
 
 type FetchApiOptions = KyOptions & {
 	abort?: boolean;
@@ -23,7 +37,7 @@ class ApiService {
 			},
 		};
 
-		return this.#fetchApi<string>('tasks/ecoindexes/', options);
+		return this.#fetchApi('tasks/ecoindexes/', options, taskIdSchema);
 	}
 
 	async fetchAnalysisTaskById(
@@ -33,7 +47,7 @@ class ApiService {
 		const afterResponse: AfterResponseHook = async ({ response }) => {
 			if (response.status === 425 && typeof onProgress === 'function') {
 				try {
-					onProgress((await response.clone().json()) as QueueTaskPayload);
+					onProgress(queueTaskApiSchema.parse(await response.clone().json()));
 				} catch {
 					// Ignore unreadable intermediate payloads
 				}
@@ -53,36 +67,43 @@ class ApiService {
 			},
 		};
 
-		return this.#fetchApi<AnalysisTaskResult>('tasks/ecoindexes/' + id, options);
+		return this.#fetchApi('tasks/ecoindexes/' + id, options, queueTaskApiSchema);
 	}
 
 	fetchAnalysisScreenshotUrlById(id: string): string {
 		return `${api.baseUrl}ecoindexes/${id}/screenshot`;
 	}
 
-	async fetchAnalysisById(id: string): Promise<AnalysisResult> {
-		return this.#fetchApi<AnalysisResult>('ecoindexes/' + id, { method: 'get' });
+	async fetchAnalysisById(id: string): Promise<ApiEcoindex> {
+		return this.#fetchApi('ecoindexes/' + id, { method: 'get' }, apiEcoindexSchema);
 	}
 
-	async fetchAnalysisRequestsById(id: string): Promise<Record<string, unknown> | null> {
+	async fetchAnalysisRequestsById(id: string): Promise<RequestsDetailResponse | null> {
 		try {
-			return await this.#fetchApi<Record<string, unknown>>('ecoindexes/' + id + '/requests', {
-				method: 'get',
-				abort: false,
-			});
+			return await this.#fetchApi(
+				'ecoindexes/' + id + '/requests',
+				{
+					method: 'get',
+					abort: false,
+				},
+				requestsDetailResponseSchema,
+			);
 		} catch {
 			return null;
 		}
 	}
 
-	async fetchAnalysisBestPracticesById(id: string): Promise<Record<string, unknown> | null> {
+	async fetchAnalysisBestPracticesById(
+		id: string,
+	): Promise<BestPracticesAnalysisResponse | null> {
 		try {
-			return await this.#fetchApi<Record<string, unknown>>(
+			return await this.#fetchApi(
 				'ecoindexes/' + id + '/best-practices',
 				{
 					method: 'get',
 					abort: false,
 				},
+				bestPracticesAnalysisResponseSchema,
 			);
 		} catch {
 			return null;
@@ -97,7 +118,11 @@ class ApiService {
 		return true;
 	}
 
-	async #fetchApi<T>(slug: string, options: FetchApiOptions): Promise<T> {
+	async #fetchApi<S extends z.ZodType>(
+		slug: string,
+		options: FetchApiOptions,
+		schema: S,
+	): Promise<z.output<S>> {
 		const { abort = true, ...kyOptions } = options;
 
 		let signal: AbortSignal | undefined;
@@ -107,7 +132,7 @@ class ApiService {
 			signal = controller.signal;
 		}
 
-		return ky(slug, {
+		const data: unknown = await ky(slug, {
 			...kyOptions,
 			prefix: api.baseUrl,
 			timeout: false,
@@ -116,7 +141,9 @@ class ApiService {
 				'content-type': 'application/json',
 			},
 			redirect: 'follow',
-		}).json<T>();
+		}).json();
+
+		return schema.parse(data);
 	}
 }
 
