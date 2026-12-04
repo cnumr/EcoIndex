@@ -1,25 +1,19 @@
 import Collapse from './Collapse';
 import { t } from '../helpers/i18n';
+import type { RequestsDetailResponse } from '../schemas/requestsDetailResponse';
 
-const CATEGORY_ORDER = ['html', 'css', 'javascript', 'image', 'font', 'video', 'audio', 'other'];
+const CATEGORY_ORDER = [
+	'html',
+	'css',
+	'javascript',
+	'image',
+	'font',
+	'video',
+	'audio',
+	'other',
+] as const;
 
-type CategoryMetrics = {
-	total_count?: number;
-	total_size?: number;
-};
-
-type RequestItem = {
-	url?: string;
-	category?: string;
-	status?: number;
-	size?: number;
-};
-
-export type RequestsDetailData = {
-	items?: RequestItem[];
-	by_category?: Record<string, CategoryMetrics>;
-	by_domain?: Record<string, CategoryMetrics>;
-};
+type RequestItem = NonNullable<RequestsDetailResponse['items']>[number];
 
 type CategorySummary = {
 	key: string;
@@ -47,7 +41,7 @@ function or<T>(value: T | null | undefined, fallback: T): T {
  */
 class RequestDetails {
 	el: HTMLElement;
-	data: RequestsDetailData;
+	data: RequestsDetailResponse;
 	host: string;
 	locale: string;
 	categoryFilter: string | 'all';
@@ -60,7 +54,7 @@ class RequestDetails {
 
 	constructor(
 		el: HTMLElement,
-		data: RequestsDetailData,
+		data: RequestsDetailResponse,
 		options: { host?: string; locale?: string } = {},
 	) {
 		this.el = el;

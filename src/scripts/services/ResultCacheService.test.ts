@@ -1,9 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ResultCacheService, { RESULTS_LOCAL_STORAGE_KEY } from './ResultCacheService';
-import type { AnalysisResult } from '../types/api';
+import type { AnalysisResult } from '../schemas/result';
 
 function sampleResult(id: string, url = 'https://example.com'): AnalysisResult {
-	return { id, url, score: 80, grade: 'A' };
+	return {
+		id,
+		url,
+		size: 109,
+		nodes: 204,
+		requests: 5,
+		score: 80,
+		grade: 'A',
+	};
 }
 
 describe('ResultCacheService', () => {

@@ -92,7 +92,16 @@ describe('AnalysisService', () => {
 	});
 
 	it('returns cached analysis when present', async () => {
-		const cached = { id: 'cached', url: 'https://example.com' };
+		const cached = {
+			id: 'cached',
+			url: 'https://example.com',
+			size: 109,
+			nodes: 204,
+			requests: 5,
+			host: 'example.com',
+			initial_ranking: 1,
+			initial_total_results: 1,
+		};
 		const { default: ResultCacheService } = await import('./ResultCacheService');
 		vi.mocked(ResultCacheService.get).mockReturnValue(cached);
 
