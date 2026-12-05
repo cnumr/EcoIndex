@@ -1,5 +1,6 @@
 import Collapse from './Collapse';
 import { t } from '../helpers/i18n';
+import { or } from '../helpers/conditionUtils';
 
 const STATUS_ORDER = ['fail', 'warn', 'ok'];
 const CATEGORY_ORDER = ['network', 'user-device', 'datacenter', 'other'];
@@ -33,10 +34,6 @@ type CategoryGroup = {
 };
 
 type ElAttrs = Record<string, string | boolean | null | undefined>;
-
-function or<T>(value: T | null | undefined, fallback: T): T {
-	return value != null ? value : fallback;
-}
 
 /**
  * Best-practices panel for the result page.
@@ -227,8 +224,7 @@ class BestPractices {
 	}
 
 	_renderCategoryGroup(group: CategoryGroup): HTMLElement {
-		const expanded =
-			this.categoryExpanded[group.key] != null ? this.categoryExpanded[group.key] : false;
+		const expanded = this.categoryExpanded[group.key] ?? false;
 		this.categoryExpanded[group.key] = expanded;
 
 		const contentId = `best-practices-category-${group.key}`;

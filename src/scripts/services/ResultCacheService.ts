@@ -13,7 +13,7 @@ class ResultCacheService {
 	get(id: string): AnalysisResult | undefined {
 		if (this.results[id]) return this.results[id];
 		const results = this.getLocalStorage();
-		if (!(results && results[0])) {
+		if (!results?.[0]) {
 			console.info('No results in local storage');
 			return;
 		}
@@ -27,7 +27,7 @@ class ResultCacheService {
 	}
 
 	getLast(): AnalysisResult | undefined {
-		return this.results[this.results.length - 1];
+		return this.results.at(-1);
 	}
 
 	add(analysisResultData: AnalysisResult | null | undefined): void {

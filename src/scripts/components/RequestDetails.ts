@@ -1,5 +1,6 @@
 import Collapse from './Collapse';
 import { t } from '../helpers/i18n';
+import { or } from '../helpers/conditionUtils';
 
 const CATEGORY_ORDER = ['html', 'css', 'javascript', 'image', 'font', 'video', 'audio', 'other'];
 
@@ -36,10 +37,6 @@ type DomainSummary = {
 type SortKey = 'url' | 'category' | 'status' | 'size';
 
 type ElAttrs = Record<string, string | boolean | null | undefined>;
-
-function or<T>(value: T | null | undefined, fallback: T): T {
-	return value != null ? value : fallback;
-}
 
 /**
  * Interactive request-details panel for the result page.
