@@ -12,13 +12,14 @@
  *   2. ecoindex_reference.json
  *
  */
-import references from 'ecoindex_reference' with { type: 'json' };
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import references from 'ecoindex_reference' with { type: 'json' };
 
-const ROOT = join(import.meta.dir, '..');
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const GRADE_CSS = join(ROOT, 'src/styles/0_grade-colors.css');
 
 function loadReference(): typeof references {
