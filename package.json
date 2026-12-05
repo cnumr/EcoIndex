@@ -15,7 +15,7 @@
 	},
 	"devDependencies": {
 		"@astrojs/check": "^0.9.10",
-		"@types/node": "^26.1.1",
+		"@types/bun": "^1.4.5",
 		"@typescript-eslint/parser": "^8.71.2",
 		"@vitest/coverage-v8": "^5.0.5",
 		"autoprefixer": "^10.5.2",

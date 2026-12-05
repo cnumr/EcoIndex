@@ -172,7 +172,7 @@ class EcoIndexDialog {
 	static #markdownInline(text: string): string {
 		return text
 			.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
-			.replace(/\n/g, '<br>');
+			.replaceAll('\n', '<br>');
 	}
 
 	static #isExcludedHost(details: unknown): boolean {
@@ -243,7 +243,7 @@ class EcoIndexDialog {
 			actions: [
 				{
 					cb: function () {
-						void ApiService.abortAnalysis();
+						ApiService.abortAnalysis();
 						EcoIndexDialog.close();
 					},
 					label: t('Cancel'),

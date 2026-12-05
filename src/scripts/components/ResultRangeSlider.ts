@@ -15,7 +15,7 @@ class ResultRangeSlider {
 		this.sliderEl = sliderEl;
 		const handleEl = sliderEl.querySelector('.js-rlr-slider-handle');
 		if (!(handleEl instanceof HTMLElement)) {
-			throw new Error('ResultRangeSlider: missing handle element');
+			throw new TypeError('ResultRangeSlider: missing handle element');
 		}
 		this.handleEl = handleEl;
 		this.value = this._getValueFromDataKey(data);

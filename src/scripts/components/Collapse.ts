@@ -9,7 +9,7 @@ class Collapse {
 		const button = collapseElement.querySelector('.js-collapse-button');
 		const content = collapseElement.querySelector('.js-collapse-content');
 		if (!(button instanceof HTMLElement) || !(content instanceof HTMLElement)) {
-			throw new Error('Collapse: missing button or content element');
+			throw new TypeError('Collapse: missing button or content element');
 		}
 		this.button = button;
 		this.content = content;

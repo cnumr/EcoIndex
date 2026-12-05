@@ -80,10 +80,10 @@ describe('ApiService', () => {
 
 	it('aborts only when a controller exists', async () => {
 		const { default: ApiService } = await import('./ApiService');
-		await expect(ApiService.abortAnalysis()).resolves.toBe(false);
+		expect(ApiService.abortAnalysis()).toBe(false);
 
 		jsonMock.mockResolvedValue('task-1');
 		await ApiService.newAnalysisTaskByURL('https://example.com');
-		await expect(ApiService.abortAnalysis()).resolves.toBe(true);
+		expect(ApiService.abortAnalysis()).toBe(true);
 	});
 });

@@ -12,8 +12,8 @@ async function initApp(): Promise<void> {
 	initCollapses();
 	await initPageResult(currentLocale);
 	initSubmitUrlForm();
-	void initButtonRemakeAnalysis();
-	void initButtonShareURL();
+	initButtonRemakeAnalysis();
+	initButtonShareURL();
 }
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -47,7 +47,7 @@ async function initPageResult(currentLocale: string): Promise<void> {
 	new SiteAnalysisResult(resultPageContentEl, currentLocale, resultTextData[locale]);
 }
 
-async function initButtonRemakeAnalysis(): Promise<void> {
+function initButtonRemakeAnalysis(): void {
 	const buttonRemakeEl = document.querySelector('.js-button-retest');
 	if (!buttonRemakeEl) return;
 	buttonRemakeEl.addEventListener('click', async (e) => {
@@ -59,10 +59,10 @@ async function initButtonRemakeAnalysis(): Promise<void> {
 	});
 }
 
-async function initButtonShareURL(): Promise<void> {
+function initButtonShareURL(): void {
 	const shareBtnEl = document.querySelector('#share-btn');
 	if (!shareBtnEl) return;
-	shareBtnEl.addEventListener('click', async (e) => {
+	shareBtnEl.addEventListener('click', (e) => {
 		e.preventDefault();
 
 		EcoIndexDialog.openResultSharing(window.location.href);
