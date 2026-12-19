@@ -1,4 +1,5 @@
-import ApiService from './ApiService';
+import { isHTTPError, isKyError, SchemaValidationError } from 'ky';
+import ApiService, { type ApiError } from './ApiService';
 import { isValidHttpUrl } from '../helpers/urlUtils';
 import EcoIndexDialog from '../components/EcoIndexDialog';
 import ResultCacheService from './ResultCacheService';
@@ -7,9 +8,14 @@ import type { BestPracticesAnalysisResponse } from '../schemas/bestPracticesAnal
 import type { RequestsDetailResponse } from '../schemas/requestsDetailResponse';
 import type { AnalysisResult } from '../schemas/result';
 
-type HttpLikeError = Error & {
-	response?: Response;
-	code?: number;
+/** Aborts surface as a DOMException named "AbortError" — there is no AbortError class. */
+function isAbortError(e: unknown): e is DOMException {
+	return e instanceof DOMException && e.name === 'AbortError';
+}
+
+/** Shape of the JSON error body returned by the API, pre-parsed in HTTPError.data. */
+type ApiErrorData = {
+	detail?: Record<string, unknown> & { latest_result?: AnalysisResult };
 };
 
 class AnalysisService {
@@ -24,122 +30,108 @@ class AnalysisService {
 			throw new Error('INVALID_URL');
 		}
 
-		try {
-			EcoIndexDialog.openPendingAnalysis(url);
+		EcoIndexDialog.openPendingAnalysis(url);
 
-			void ApiService.newAnalysisTaskByURL(url).then(
-				(taskId) => {
-					void ApiService.fetchAnalysisTaskById(taskId, (task) => {
-						EcoIndexDialog.updateQueueStatus(task);
-					}).then(
-						(taskResult) => {
-							const ecoindex = taskResult.ecoindex_result;
+		void ApiService.newAnalysisTaskByURL(url).then(
+			(taskId) => {
+				void ApiService.fetchAnalysisTaskById(taskId, (task) => {
+					EcoIndexDialog.updateQueueStatus(task);
+				}).then(
+					(taskResult) => {
+						const ecoindex = taskResult.ecoindex_result;
 
-							if (taskResult.status === 'SUCCESS' && ecoindex?.status === 'SUCCESS') {
-								if (ecoindex.detail) {
-									ResultCacheService.add(ecoindex.detail);
-								}
-								redirectToResults(taskId, resultUrlPrefix);
+						if (taskResult.status === 'SUCCESS' && ecoindex?.status === 'SUCCESS') {
+							if (ecoindex.detail) {
+								ResultCacheService.add(ecoindex.detail);
 							}
+							redirectToResults(taskId, resultUrlPrefix);
+						}
 
-							if (taskResult.status === 'SUCCESS' && ecoindex?.status === 'FAILURE') {
-								const e = ecoindex.error;
-								EcoIndexDialog.openErrorMessage(e?.status_code ?? undefined, e);
-							}
+						if (taskResult.status === 'SUCCESS' && ecoindex?.status === 'FAILURE') {
+							const e = ecoindex.error;
+							EcoIndexDialog.openErrorMessage(e?.status_code ?? undefined, e);
+						}
 
-							if (taskResult.status === 'FAILURE') {
-								EcoIndexDialog.openErrorMessage(599, taskResult.task_error);
-							}
-						},
-						(e) => {
-							void this.#handleError(e, resultUrlPrefix);
-						},
-					);
-				},
-				(e) => {
-					void this.#handleError(e, resultUrlPrefix);
-				},
-			);
-		} catch (e) {
-			void this.#handleError(e, resultUrlPrefix);
-		}
+						if (taskResult.status === 'FAILURE') {
+							EcoIndexDialog.openErrorMessage(599, taskResult.task_error);
+						}
+					},
+					(e: ApiError) => {
+						this.#handleError(e, resultUrlPrefix);
+					},
+				);
+			},
+			(e: ApiError) => {
+				this.#handleError(e, resultUrlPrefix);
+			},
+		);
 	}
 
 	fetchAnalysisScreenshotUrlById(id: string): string {
 		return ApiService.fetchAnalysisScreenshotUrlById(id);
 	}
 
-	async fetchAnalysisRequestsById(id: string): Promise<RequestsDetailResponse | null> {
-		try {
-			return await ApiService.fetchAnalysisRequestsById(id);
-		} catch {
-			return null;
-		}
+	// Optional endpoints degrade gracefully in ApiService (warn + null on failure).
+	fetchAnalysisRequestsById(id: string): Promise<RequestsDetailResponse | null> {
+		return ApiService.fetchAnalysisRequestsById(id);
 	}
 
-	async fetchAnalysisBestPracticesById(
-		id: string,
-	): Promise<BestPracticesAnalysisResponse | null> {
-		try {
-			return await ApiService.fetchAnalysisBestPracticesById(id);
-		} catch {
-			return null;
-		}
+	fetchAnalysisBestPracticesById(id: string): Promise<BestPracticesAnalysisResponse | null> {
+		return ApiService.fetchAnalysisBestPracticesById(id);
 	}
 
 	async fetchAnalysisById(
 		id: string,
 		resultPagePrefix: string,
-	): Promise<AnalysisResult | null | undefined> {
-		let apiResult: AnalysisResult | null | undefined = ResultCacheService.get(id);
+	): Promise<AnalysisResult | undefined> {
+		let apiResult = ResultCacheService.get(id);
 		if (apiResult) {
 			return apiResult;
 		}
 
-		try {
-			EcoIndexDialog.openAnalysisRetrieval();
-			await ApiService.fetchAnalysisById(id).then(
-				(result) => {
-					apiResult = result;
-					ResultCacheService.add(result);
-					redirectToResults(result.id ?? id, resultPagePrefix);
-					EcoIndexDialog.close();
-				},
-				(e) => {
-					void this.#handleError(e, resultPagePrefix);
-				},
-			);
-		} catch (e) {
-			void this.#handleError(e, resultPagePrefix);
-			return null;
-		}
+		EcoIndexDialog.openAnalysisRetrieval();
+		await ApiService.fetchAnalysisById(id).then(
+			(result) => {
+				apiResult = result;
+				ResultCacheService.add(result);
+				redirectToResults(result.id ?? id, resultPagePrefix);
+				EcoIndexDialog.close();
+			},
+			(e: ApiError) => {
+				this.#handleError(e, resultPagePrefix);
+			},
+		);
 		return apiResult;
 	}
 
-	async #handleError(e: unknown, resultUrlPrefix?: string): Promise<void> {
-		if (!(e instanceof Error)) {
-			throw e;
-		}
-
-		if (e.name !== 'HTTPError' && e.name !== 'TypeError' && e.name !== 'TimeoutError') {
-			throw e;
-		}
-
-		const err = e as HttpLikeError;
-		if (err.code == DOMException.ABORT_ERR) {
+	#handleError(e: ApiError, resultUrlPrefix?: string): void {
+		if (e instanceof SchemaValidationError) {
+			// Technical details stay in the console for developers; the dialog only
+			// shows the localized generic message — raw issues are not user-facing.
+			console.error('API response failed schema validation', e.issues);
+			EcoIndexDialog.openErrorMessage(500);
 			return;
 		}
 
-		const response = err.response;
-		if (response) {
-			const json = (await response.json()) as {
-				detail?: Record<string, unknown> & { latest_result?: AnalysisResult };
-			};
-			const detail = json.detail;
-			const latestResult = detail?.latest_result;
+		if (isAbortError(e)) {
+			// The user aborted the analysis on purpose: nothing to show.
+			return;
+		}
 
+		// ky errors (HTTPError, NetworkError, TimeoutError, …) plus raw fetch TypeErrors
+		if (!isKyError(e) && !(e instanceof TypeError)) {
+			throw e;
+		}
+
+		if (isHTTPError<ApiErrorData>(e)) {
+			// ky pre-parses the error body into `data` and consumes `response`'s body,
+			// so response.json() must not be called here.
+			const data = e.data;
+			const detail = typeof data === 'object' && data !== null ? data.detail : undefined;
+			const latestResult = detail?.latest_result;
 			const latestResultId = latestResult?.id;
-			if (response.status === 429 && latestResultId && resultUrlPrefix) {
+
+			if (e.response.status === 429 && latestResultId && resultUrlPrefix) {
 				EcoIndexDialog.openQuotaExceeded(detail ?? {}, () => {
 					ResultCacheService.add(latestResult);
 					redirectToResults(latestResultId, resultUrlPrefix);
@@ -147,10 +139,12 @@ class AnalysisService {
 				return;
 			}
 
-			EcoIndexDialog.openErrorMessage(response.status, detail);
-		} else {
-			EcoIndexDialog.openErrorMessage();
+			EcoIndexDialog.openErrorMessage(e.response.status, detail);
+
+			return;
 		}
+
+		EcoIndexDialog.openErrorMessage();
 	}
 }
 

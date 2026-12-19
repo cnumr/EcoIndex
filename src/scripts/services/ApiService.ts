@@ -1,5 +1,13 @@
-import ky, { type Options as KyOptions, type AfterResponseHook } from 'ky';
-import type { z } from 'zod';
+import ky, {
+	type Options as KyOptions,
+	type AfterResponseHook,
+	type StandardSchemaV1InferOutput,
+	type StandardSchemaV1,
+	type HTTPError,
+	type NetworkError,
+	type TimeoutError,
+	type SchemaValidationError,
+} from 'ky';
 import { api } from '../../config/api';
 import { apiEcoindexSchema, type ApiEcoindex } from '../schemas/apiEcoindex';
 import {
@@ -16,6 +24,13 @@ import { taskIdSchema } from '../schemas/taskId';
 type FetchApiOptions = KyOptions & {
 	abort?: boolean;
 };
+
+/**
+ * Errors that can be thrown by {@link ApiService.#fetchApi} — the complete error
+ * contract of the API boundary.
+ */
+export type ApiError =
+	HTTPError | NetworkError | TimeoutError | SchemaValidationError | DOMException | TypeError;
 
 class ApiService {
 	#controller: AbortController | null = null;
@@ -115,11 +130,21 @@ class ApiService {
 		return true;
 	}
 
-	async #fetchApi<S extends z.ZodType>(
+	/**
+	 * Fetches a JSON response from the API and validates it against `schema`.
+	 *
+	 * @throws {HTTPError} the server answered with a non-2xx status (body pre-parsed in `error.data`)
+	 * @throws {NetworkError} network failure (DNS, offline, CORS)
+	 * @throws {TimeoutError} the request timed out
+	 * @throws {SchemaValidationError} the response body did not match `schema`
+	 * @throws {DOMException} `AbortError` when the user aborts via abortAnalysis()
+	 * @throws {TypeError} raw fetch error in runtimes ky does not wrap
+	 */
+	async #fetchApi<S extends StandardSchemaV1>(
 		slug: string,
 		options: FetchApiOptions,
 		schema: S,
-	): Promise<z.output<S>> {
+	): Promise<StandardSchemaV1InferOutput<S>> {
 		const { abort = true, ...kyOptions } = options;
 
 		let signal: AbortSignal | undefined;
@@ -129,7 +154,7 @@ class ApiService {
 			signal = controller.signal;
 		}
 
-		const data: unknown = await ky(slug, {
+		return ky(slug, {
 			...kyOptions,
 			prefix: api.baseUrl,
 			timeout: false,
@@ -138,9 +163,7 @@ class ApiService {
 				'content-type': 'application/json',
 			},
 			redirect: 'follow',
-		}).json();
-
-		return schema.parse(data);
+		}).json(schema);
 	}
 }
 

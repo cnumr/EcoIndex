@@ -11,7 +11,8 @@
 		"a11y-dialog": "^8.1.5",
 		"astro": "^7.4.14",
 		"ecoindex_reference": "github:cnumr/ecoindex_reference#ee98d7de79c75ccbfd0146a776d5ae68dba5678d",
-		"ky": "^2.2.0"
+		"ky": "^2.2.0",
+		"zod": "^4.6.7"
 	},
 	"devDependencies": {
 		"@astrojs/check": "^0.9.12",
