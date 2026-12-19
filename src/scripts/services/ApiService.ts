@@ -1,10 +1,36 @@
-import ky, { type Options as KyOptions, type AfterResponseHook } from 'ky';
+import ky, {
+	type Options as KyOptions,
+	type AfterResponseHook,
+	type StandardSchemaV1InferOutput,
+	type StandardSchemaV1,
+	type HTTPError,
+	type NetworkError,
+	type TimeoutError,
+	type SchemaValidationError,
+} from 'ky';
 import { api } from '../../config/api';
-import type { AnalysisResult, AnalysisTaskResult, QueueTaskPayload } from '../types/api';
+import { apiEcoindexSchema, type ApiEcoindex } from '../schemas/apiEcoindex';
+import {
+	bestPracticesAnalysisResponseSchema,
+	type BestPracticesAnalysisResponse,
+} from '../schemas/bestPracticesAnalysisResponse';
+import { queueTaskApiSchema, type QueueTaskApi } from '../schemas/queueTaskApi';
+import {
+	requestsDetailResponseSchema,
+	type RequestsDetailResponse,
+} from '../schemas/requestsDetailResponse';
+import { taskIdSchema } from '../schemas/taskId';
 
 type FetchApiOptions = KyOptions & {
 	abort?: boolean;
 };
+
+/**
+ * Errors that can be thrown by {@link ApiService.#fetchApi} — the complete error
+ * contract of the API boundary.
+ */
+export type ApiError =
+	HTTPError | NetworkError | TimeoutError | SchemaValidationError | DOMException | TypeError;
 
 class ApiService {
 	#controller: AbortController | null = null;
@@ -23,17 +49,17 @@ class ApiService {
 			},
 		};
 
-		return this.#fetchApi<string>('tasks/ecoindexes/', options);
+		return this.#fetchApi('tasks/ecoindexes/', options, taskIdSchema);
 	}
 
 	async fetchAnalysisTaskById(
 		id: string,
-		onProgress?: (task: QueueTaskPayload) => void,
-	): Promise<AnalysisTaskResult> {
+		onProgress?: (task: QueueTaskApi) => void,
+	): Promise<QueueTaskApi> {
 		const afterResponse: AfterResponseHook = async ({ response }) => {
 			if (response.status === 425 && typeof onProgress === 'function') {
 				try {
-					onProgress((await response.clone().json()) as QueueTaskPayload);
+					onProgress(queueTaskApiSchema.parse(await response.clone().json()));
 				} catch {
 					// Ignore unreadable intermediate payloads
 				}
@@ -53,36 +79,43 @@ class ApiService {
 			},
 		};
 
-		return this.#fetchApi<AnalysisTaskResult>('tasks/ecoindexes/' + id, options);
+		return this.#fetchApi('tasks/ecoindexes/' + id, options, queueTaskApiSchema);
 	}
 
 	fetchAnalysisScreenshotUrlById(id: string): string {
 		return `${api.baseUrl}ecoindexes/${id}/screenshot`;
 	}
 
-	async fetchAnalysisById(id: string): Promise<AnalysisResult> {
-		return this.#fetchApi<AnalysisResult>('ecoindexes/' + id, { method: 'get' });
+	async fetchAnalysisById(id: string): Promise<ApiEcoindex> {
+		return this.#fetchApi('ecoindexes/' + id, { method: 'get' }, apiEcoindexSchema);
 	}
 
-	async fetchAnalysisRequestsById(id: string): Promise<Record<string, unknown> | null> {
+	async fetchAnalysisRequestsById(id: string): Promise<RequestsDetailResponse | null> {
 		try {
-			return await this.#fetchApi<Record<string, unknown>>('ecoindexes/' + id + '/requests', {
-				method: 'get',
-				abort: false,
-			});
+			return await this.#fetchApi(
+				'ecoindexes/' + id + '/requests',
+				{
+					method: 'get',
+					abort: false,
+				},
+				requestsDetailResponseSchema,
+			);
 		} catch {
 			return null;
 		}
 	}
 
-	async fetchAnalysisBestPracticesById(id: string): Promise<Record<string, unknown> | null> {
+	async fetchAnalysisBestPracticesById(
+		id: string,
+	): Promise<BestPracticesAnalysisResponse | null> {
 		try {
-			return await this.#fetchApi<Record<string, unknown>>(
+			return await this.#fetchApi(
 				'ecoindexes/' + id + '/best-practices',
 				{
 					method: 'get',
 					abort: false,
 				},
+				bestPracticesAnalysisResponseSchema,
 			);
 		} catch {
 			return null;
@@ -97,7 +130,21 @@ class ApiService {
 		return true;
 	}
 
-	async #fetchApi<T>(slug: string, options: FetchApiOptions): Promise<T> {
+	/**
+	 * Fetches a JSON response from the API and validates it against `schema`.
+	 *
+	 * @throws {HTTPError} the server answered with a non-2xx status (body pre-parsed in `error.data`)
+	 * @throws {NetworkError} network failure (DNS, offline, CORS)
+	 * @throws {TimeoutError} the request timed out
+	 * @throws {SchemaValidationError} the response body did not match `schema`
+	 * @throws {DOMException} `AbortError` when the user aborts via abortAnalysis()
+	 * @throws {TypeError} raw fetch error in runtimes ky does not wrap
+	 */
+	async #fetchApi<S extends StandardSchemaV1>(
+		slug: string,
+		options: FetchApiOptions,
+		schema: S,
+	): Promise<StandardSchemaV1InferOutput<S>> {
 		const { abort = true, ...kyOptions } = options;
 
 		let signal: AbortSignal | undefined;
@@ -116,7 +163,7 @@ class ApiService {
 				'content-type': 'application/json',
 			},
 			redirect: 'follow',
-		}).json<T>();
+		}).json(schema);
 	}
 }
 

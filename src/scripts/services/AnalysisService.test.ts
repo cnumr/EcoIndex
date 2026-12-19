@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { SchemaValidationError } from 'ky';
 
 const openPendingAnalysis = vi.fn();
 const openErrorMessage = vi.fn();
@@ -51,6 +52,7 @@ describe('AnalysisService', () => {
 	beforeEach(() => {
 		vi.resetModules();
 		vi.clearAllMocks();
+		vi.restoreAllMocks();
 	});
 
 	it('rejects invalid URLs', async () => {
@@ -91,8 +93,34 @@ describe('AnalysisService', () => {
 		expect(AnalysisService.fetchAnalysisScreenshotUrlById('x')).toBe('https://api/screenshot');
 	});
 
+	it('surfaces a schema validation error as a user-facing dialog', async () => {
+		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const schemaError = new SchemaValidationError([{ message: 'Invalid response', path: [] }]);
+		fetchAnalysisById.mockRejectedValue(schemaError);
+		const { default: AnalysisService } = await import('./AnalysisService');
+
+		await AnalysisService.fetchAnalysisById('abc', '/resultat');
+
+		// #handleError is synchronous: the dialog is already open when the await resolves.
+		// The dialog stays generic and localized; technical issues go to the console only.
+		expect(openErrorMessage).toHaveBeenCalledWith(500);
+		expect(consoleError).toHaveBeenCalledWith(
+			'API response failed schema validation',
+			schemaError.issues,
+		);
+	});
+
 	it('returns cached analysis when present', async () => {
-		const cached = { id: 'cached', url: 'https://example.com' };
+		const cached = {
+			id: 'cached',
+			url: 'https://example.com',
+			size: 109,
+			nodes: 204,
+			requests: 5,
+			host: 'example.com',
+			initial_ranking: 1,
+			initial_total_results: 1,
+		};
 		const { default: ResultCacheService } = await import('./ResultCacheService');
 		vi.mocked(ResultCacheService.get).mockReturnValue(cached);
 

@@ -1,4 +1,4 @@
-import type { AnalysisResult } from '../types/api';
+import type { AnalysisResult } from '../schemas/result';
 
 export const RESULTS_LOCAL_STORAGE_KEY = 'analysisResults';
 
@@ -31,7 +31,7 @@ class ResultCacheService {
 	}
 
 	add(analysisResultData: AnalysisResult | null | undefined): void {
-		if (!analysisResultData) {
+		if (!analysisResultData?.id) {
 			console.warn('Result data is empty');
 			return;
 		}
