@@ -13,12 +13,11 @@
  *
  */
 import references from 'ecoindex_reference' with { type: 'json' };
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = join(import.meta.dir, '..');
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const GRADE_CSS = join(ROOT, 'src/styles/0_grade-colors.css');
 
 function loadReference(): typeof references {
@@ -62,23 +61,14 @@ ${lines.join('\n')}
 `;
 }
 
-function checkFile(
-	label: string,
-	expectedPath: string,
-	actualContent: string,
-	tmpDir: string,
-): boolean {
-	const tmpFile = join(tmpDir, label);
-	writeFileSync(tmpFile, actualContent);
-	const result = spawnSync('diff', ['-u', expectedPath, tmpFile], { encoding: 'utf-8' });
-	if (result.status !== 0) {
-		console.error(result.stdout || result.stderr);
-		console.error('');
-		console.error(`❌ ${expectedPath} is out of sync with ecoindex_reference.`);
-		return false;
+function checkFile(expectedPath: string, actualContent: string): boolean {
+	const current = readFileSync(expectedPath, 'utf-8');
+	if (current === actualContent) {
+		console.log(`✓ ${expectedPath} is up to date.`);
+		return true;
 	}
-	console.log(`✓ ${expectedPath} is up to date.`);
-	return true;
+	console.error(`❌ ${expectedPath} is out of sync with ecoindex_reference.`);
+	return false;
 }
 
 function main() {
@@ -87,16 +77,10 @@ function main() {
 	const gradesCSS = generateGradeCss(reference.grades);
 
 	if (check) {
-		const dir = mkdtempSync(join(tmpdir(), 'ecoindex-ref-'));
-		try {
-			const okCss = checkFile('0_grade-colors.css', GRADE_CSS, gradesCSS, dir);
-			if (!okCss) {
-				console.error('   Run: bun run reference:sync');
-				console.error('   Then commit the updated files.');
-				process.exit(1);
-			}
-		} finally {
-			rmSync(dir, { recursive: true, force: true });
+		if (!checkFile(GRADE_CSS, gradesCSS)) {
+			console.error('   Run: bun run reference:sync');
+			console.error('   Then commit the updated files.');
+			process.exit(1);
 		}
 		return;
 	}

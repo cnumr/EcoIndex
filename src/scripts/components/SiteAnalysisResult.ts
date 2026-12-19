@@ -253,17 +253,16 @@ class SiteAnalysisResult {
 
 	_getValidDateString(value: unknown): string | undefined {
 		const date = new Date(String(value));
-		if (isNaN(date.getTime())) return;
-		if (date.getTime() > new Date().getTime() || date.getTime() < new Date(2004, 0).getTime())
-			return;
+		if (Number.isNaN(date.getTime())) return;
+		if (date.getTime() > Date.now() || date.getTime() < new Date(2004, 0).getTime()) return;
 		return date.toLocaleString().split(',')[0];
 	}
 
 	_getDataValueFrom(data: PageResultData, key: string): string {
 		const elementValue = data[key];
 		let formatedValue = this._getValidDateString(elementValue);
-		formatedValue = formatedValue ? formatedValue : String(elementValue ?? '');
-		return formatedValue ? formatedValue : String(elementValue ?? '');
+		formatedValue = formatedValue || String(elementValue ?? '');
+		return formatedValue || String(elementValue ?? '');
 	}
 
 	_updateNoteChart(note: string): void {

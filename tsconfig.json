@@ -1,5 +1,4 @@
 {
 	"extends": "astro/tsconfigs/strict",
-	"include": [".astro/types.d.ts", "**/*"],
-	"exclude": ["coverage", "dist", "scripts"]
+	"exclude": ["${configDir}/dist", "${configDir}/coverage"]
 }

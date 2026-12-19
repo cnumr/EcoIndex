@@ -89,7 +89,7 @@ class ApiService {
 		}
 	}
 
-	async abortAnalysis(): Promise<boolean> {
+	abortAnalysis(): boolean {
 		if (!this.#controller) {
 			return false;
 		}
@@ -102,7 +102,7 @@ class ApiService {
 
 		let signal: AbortSignal | undefined;
 		if (abort) {
-			void this.abortAnalysis();
+			this.abortAnalysis();
 			const controller = (this.#controller = new AbortController());
 			signal = controller.signal;
 		}
